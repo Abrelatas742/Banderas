@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Euro Flags</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial,sans-serif;
+background:linear-gradient(135deg,#2563eb,#fde047);
+min-height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+padding:20px;
+}
+
+.contenedor{
+background:white;
+width:90%;
+max-width:950px;
+border-radius:25px;
+padding:30px;
+text-align:center;
+box-shadow:0 10px 30px rgba(0,0,0,0.2);
+}
+
+h1{
+color:#1d4ed8;
+font-size:48px;
+}
+
+#juego{
+display:none;
+}
+
+.tablero{
+display:grid;
+grid-template-columns:repeat(2,1fr);
+gap:15px;
+margin-top:20px;
+}
+
+.bandera{
+border:none;
+border-radius:20px;
+padding:10px;
+background:#fef08a;
+cursor:pointer;
+transition:.3s;
+}
+
+.bandera:hover{
+transform:scale(1.05);
+}
+
+.bandera img{
+width:100%;
+height:120px;
+object-fit:cover;
+border-radius:10px;
+}
+
+.correcto{
+background:#86efac!important;
+}
+
+.incorrecto{
+background:#fca5a5!important;
+}
+
+.info{
+font-size:28px;
+font-weight:bold;
+margin-top:20px;
+}
+
+.temporizador{
+font-size:30px;
+font-weight:bold;
+color:#dc2626;
+margin-top:20px;
+}
+
+.mensaje{
+font-size:28px;
+font-weight:bold;
+margin-top:20px;
+}
+
+.boton{
+background:#2563eb;
+color:white;
+border:none;
+padding:15px 30px;
+border-radius:15px;
+font-size:22px;
+cursor:pointer;
+margin-top:20px;
+}
+
+#nivelTexto{
+margin-top:10px;
+font-size:24px;
+}
+
+.instrucciones{
+background:#f3f4f6;
+border-radius:20px;
+padding:20px;
+margin-top:30px;
+text-align:left;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="contenedor">
+
+<!-- INICIO -->
+
+<div id="inicio">
+
+<h1>🏳️ Euro Flags</h1>
+
+<h2>Encuentra la bandera correcta</h2>
+
+<button class="boton" id="botonInicio">
+▶️ Empezar juego
+</button>
+
+<div class="instrucciones">
+
+<h2>📘 Instrucciones</h2>
+
+<ul>
+<li>Encuentra la bandera correcta.</li>
+<li>Cada nivel es más difícil.</li>
+<li>El tiempo baja según el nivel.</li>
+<li>Si fallas pierdes la ronda.</li>
+<li>La correcta se marca en verde.</li>
+<li>Tu error aparece en rojo.</li>
+</ul>
+
+</div>
+
+</div>
+
+<!-- JUEGO -->
+
+<div id="juego">
+
+<h1>🏳️ Euro Flags</h1>
+
+<div class="info">
+<span id="pais"></span>
+</div>
+
+<div id="nivelTexto">
+Nivel 1
+</div>
+
+<div class="temporizador" id="tiempo"></div>
+
+<div class="tablero" id="tablero"></div>
+
+<div class="mensaje" id="mensaje"></div>
+
+</div>
+
+</div>
+
+<script>
+
+const paises=[
+
+{nombre:'España',bandera:'https://flagcdn.com/w320/es.png'},
+{nombre:'Francia',bandera:'https://flagcdn.com/w320/fr.png'},
+{nombre:'Italia',bandera:'https://flagcdn.com/w320/it.png'},
+{nombre:'Alemania',bandera:'https://flagcdn.com/w320/de.png'},
+{nombre:'Portugal',bandera:'https://flagcdn.com/w320/pt.png'},
+{nombre:'Grecia',bandera:'https://flagcdn.com/w320/gr.png'},
+{nombre:'Irlanda',bandera:'https://flagcdn.com/w320/ie.png'},
+{nombre:'Países Bajos',bandera:'https://flagcdn.com/w320/nl.png'}
+
+];
+
+const extras=[
+
+'https://flagcdn.com/w320/us.png',
+'https://flagcdn.com/w320/br.png',
+'https://flagcdn.com/w320/jp.png',
+'https://flagcdn.com/w320/ar.png',
+'https://flagcdn.com/w320/ca.png',
+'https://flagcdn.com/w320/mx.png',
+'https://flagcdn.com/w320/kr.png',
+'https://flagcdn.com/w320/in.png',
+'https://flagcdn.com/w320/ch.png',
+'https://flagcdn.com/w320/no.png'
+
+];
+
+let nivel=0;
+let puntos=0;
+let tiempo=15;
+let temporizador;
+let bloqueado=false;
+let nivelJuego=1;
+
+const tablero=document.getElementById('tablero');
+const paisTexto=document.getElementById('pais');
+const tiempoTexto=document.getElementById('tiempo');
+const mensaje=document.getElementById('mensaje');
+
+const inicio=document.getElementById('inicio');
+const juego=document.getElementById('juego');
+
+document.getElementById('botonInicio').onclick=function(){
+
+inicio.style.display='none';
+juego.style.display='block';
+
+crearNivel();
+
+};
+
+function actualizarInfo(){
+
+paisTexto.textContent=
+'Encuentra la bandera de '+
+paises[nivel].nombre;
+
+tiempoTexto.textContent=
+'Tiempo: '+tiempo;
+
+document.getElementById('nivelTexto').textContent=
+'Nivel '+nivelJuego;
+
+}
+
+function extrasAleatorios(cantidad){
+
+let copia=[...extras];
+
+let resultado=[];
+
+while(resultado.length<cantidad){
+
+let i=Math.floor(Math.random()*copia.length);
+
+resultado.push(copia[i]);
+
+copia.splice(i,1);
+
+}
+
+return resultado;
+
+}
+
+function iniciarTemporizador(){
+
+clearInterval(temporizador);
+
+actualizarInfo();
+
+temporizador=setInterval(function(){
+
+tiempo--;
+
+actualizarInfo();
+
+if(tiempo<=0){
+
+clearInterval(temporizador);
+
+perder();
+
+}
+
+},1000);
+
+}
+
+function crearNivel(){
+
+tablero.innerHTML='';
+mensaje.textContent='';
+bloqueado=false;
+
+const actual=paises[nivel];
+
+let opciones=[actual.bandera];
+
+let extrasRandom=extrasAleatorios(3);
+
+opciones.push(...extrasRandom);
+
+opciones.sort(()=>Math.random()-0.5);
+
+opciones.forEach(function(url){
+
+const boton=document.createElement('button');
+
+boton.className='bandera';
+
+boton.innerHTML=
+`<img src="${url}">`;
+
+boton.onclick=function(){
+
+seleccionar(url,boton);
+
+};
+
+tablero.appendChild(boton);
+
+});
+
+actualizarInfo();
+
+iniciarTemporizador();
+
+}
+
+function marcarCorrecta(correcta){
+
+document.querySelectorAll('.bandera')
+.forEach(function(btn){
+
+if(btn.innerHTML.includes(correcta)){
+
+btn.classList.add('correcto');
+
+}
+
+});
+
+}
+
+function seleccionar(url,boton){
+
+if(bloqueado)return;
+
+bloqueado=true;
+
+clearInterval(temporizador);
+
+const actual=paises[nivel];
+
+marcarCorrecta(actual.bandera);
+
+if(url===actual.bandera){
+
+puntos++;
+
+mensaje.textContent='Correcto';
+
+}else{
+
+boton.classList.add('incorrecto');
+
+mensaje.textContent='Incorrecto';
+
+}
+
+setTimeout(siguiente,1500);
+
+}
+
+function perder(){
+
+if(bloqueado)return;
+
+bloqueado=true;
+
+marcarCorrecta(paises[nivel].bandera);
+
+mensaje.textContent='Tiempo agotado';
+
+setTimeout(siguiente,1500);
+
+}
+
+function siguiente(){
+
+nivel++;
+nivelJuego++;
+
+if(nivel>=paises.length){
+
+juego.innerHTML=
+
+'<h1>Juego terminado</h1>'+
+
+'<h2>Puntuación: '+
+puntos+'/'+paises.length+
+'</h2>'+
+
+'<button class="boton" onclick="location.reload()">'+
+'Jugar otra vez'+
+'</button>';
+
+}else{
+
+if(nivelJuego<=3){
+
+tiempo=15;
+
+}else if(nivelJuego<=6){
+
+tiempo=10;
+
+}else{
+
+tiempo=5;
+
+}
+
+crearNivel();
+
+}
+
+}
+
+</script>
+
+</body>
+</html>
